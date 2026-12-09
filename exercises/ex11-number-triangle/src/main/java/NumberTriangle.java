@@ -103,13 +103,15 @@ public class NumberTriangle {
    * @return the root value at the location indicated by path
    */
   public int retrieve(String path) {
-    // TODO: walk the path one character at a time, starting from this object.
-    //       For each character, move to the left child (if it is 'l') or the
-    //       right child (if it is 'r'). When the path runs out, return the root
-    //       value of wherever you ended up. An empty path means "stay here".
-    //       Hint: String#charAt(int) and String#length() are all you need for the
-    //       iterative version; a recursive version can use String#substring(1).
-    return 0;
+    NumberTriangle current = this;
+    for (int i = 0; i < path.length(); i++) {
+      if (path.charAt(i) == 'l') {
+        current = current.left;
+      } else {
+        current = current.right;
+      }
+    }
+    return current.root;
   }
 
   /**
@@ -162,35 +164,55 @@ public class NumberTriangle {
    * @throws IOException may naturally occur if an issue reading the file occurs
    */
   public static NumberTriangle loadTriangle(String fname) throws IOException {
-    // Open the file and get a BufferedReader object, whose methods are convenient
-    // to work with when reading a file line by line. See the file-reading section
-    // of the "APIs, JSON, and Files" chapter.
-    BufferedReader br = Files.newBufferedReader(Path.of(fname));
-
-    // TODO: define any variables that you want to use to keep track of things
-    //       between iterations of the loop below (for example, the row of
-    //       NumberTriangle objects that you built on the previous iteration).
-
-    // We need to return the top of the NumberTriangle, so here is a variable for it.
     NumberTriangle top = null;
 
-    String line = br.readLine();
-    while (line != null) {
+    // try-with-resources closes the reader even if reading or parsing fails.
+    try (BufferedReader br = Files.newBufferedReader(Path.of(fname))) {
+      NumberTriangle[] previousRow = null;
 
-      // Remove this line when you are done; it is here so that the starter code
-      // prints the contents of the file when you run it.
-      System.out.println(line);
-
-      // TODO: process the line. Splitting it on spaces gives you the numbers in
-      //       this row; make a NumberTriangle for each one, then wire this row up
-      //       as the children of the previous row. Remember the aliasing: the
-      //       right child of one node is the left child of the next node over.
-
-      // read the next line
-      line = br.readLine();
+      String line = br.readLine();
+      while (line != null) {
+        NumberTriangle[] currentRow = parseRow(line);
+        if (previousRow == null) {
+          top = currentRow[0];
+        } else {
+          connectRows(previousRow, currentRow);
+        }
+        previousRow = currentRow;
+        line = br.readLine();
+      }
     }
-    br.close();
     return top;
+  }
+
+  /**
+   * Creates one childless NumberTriangle for each number on a line.
+   *
+   * @param line a line of numbers separated by spaces
+   * @return the new NumberTriangle objects, in the same order as the numbers
+   */
+  private static NumberTriangle[] parseRow(String line) {
+    String[] numbers = line.trim().split("\\s+");
+    NumberTriangle[] row = new NumberTriangle[numbers.length];
+    for (int i = 0; i < numbers.length; i++) {
+      row[i] = new NumberTriangle(Integer.parseInt(numbers[i]));
+    }
+    return row;
+  }
+
+  /**
+   * Makes the nodes in {@code children} the children of the nodes in {@code parents}.
+   * Neighbouring parents share a child: {@code children[i + 1]} is both the right
+   * child of {@code parents[i]} and the left child of {@code parents[i + 1]}.
+   *
+   * @param parents a row of the triangle
+   * @param children the next row down, which has exactly one more node
+   */
+  private static void connectRows(NumberTriangle[] parents, NumberTriangle[] children) {
+    for (int i = 0; i < parents.length; i++) {
+      parents[i].setLeft(children[i]);
+      parents[i].setRight(children[i + 1]);
+    }
   }
 
   /**
